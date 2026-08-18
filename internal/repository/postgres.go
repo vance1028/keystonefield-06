@@ -202,25 +202,6 @@ func getSample(ctx context.Context, q sqler, id string) (domain.Sample, error) {
 	return s, nil
 }
 
-func (p *Postgres) MoveSampleStateOnly(ctx context.Context, id string, status domain.SampleStatus, version int64, now time.Time) error {
-	return moveSampleStateOnly(ctx, p.pool, id, status, version, now)
-}
-
-func (t *transaction) MoveSampleStateOnly(ctx context.Context, id string, status domain.SampleStatus, version int64, now time.Time) error {
-	return moveSampleStateOnly(ctx, t.tx, id, status, version, now)
-}
-
-func moveSampleStateOnly(ctx context.Context, q sqler, id string, status domain.SampleStatus, version int64, now time.Time) error {
-	result, err := q.Exec(ctx, `UPDATE samples SET status=$1,version=version+1,collected_at=CASE WHEN $1='collected' THEN $2 ELSE collected_at END WHERE id=$3 AND version=$4`, status, now, id, version)
-	if err != nil {
-		return fmt.Errorf("move sample state: %w", err)
-	}
-	if result.RowsAffected() != 1 {
-		return domain.ErrConflict
-	}
-	return nil
-}
-
 func moveSample(ctx context.Context, q sqler, id string, status domain.SampleStatus, version int64, now time.Time) error {
 	if status == domain.SampleCollected {
 		result, err := q.Exec(ctx, `WITH eligible_site AS (

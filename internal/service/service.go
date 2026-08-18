@@ -322,17 +322,7 @@ func (s *Service) moveSample(ctx context.Context, meta RequestMeta, id string, v
 		if err != nil {
 			return err
 		}
-		if next == domain.SampleCollected {
-			stateOnly, ok := tx.(interface {
-				MoveSampleStateOnly(context.Context, string, domain.SampleStatus, int64, time.Time) error
-			})
-			if !ok {
-				return fmt.Errorf("sample state repository unavailable")
-			}
-			if err := stateOnly.MoveSampleStateOnly(ctx, id, updated.Status, version, s.now()); err != nil {
-				return err
-			}
-		} else if err := tx.MoveSample(ctx, id, updated.Status, version, s.now()); err != nil {
+		if err := tx.MoveSample(ctx, id, updated.Status, version, s.now()); err != nil {
 			return err
 		}
 		return tx.WriteAudit(ctx, audit(meta, "sample", id, action, "success", nil))
